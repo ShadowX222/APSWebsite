@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>APS-Facility Care — Secure Sign In</title>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive.css">
+</head>
+<body class="login-page">
+<div class="login-shell">
+  <section class="login-brand">
+    <div class="school-identity">
+      <img src="assets/aps-logo.png" class="aps-logo hero-logo" alt="Abbottabad Public School logo">
+      <div><span class="identity-title">ABBOTTABAD PUBLIC SCHOOL</span><small>ABBOTTABAD · KHYBER PAKHTUNKHWA</small></div>
+    </div>
+    <div class="brand-content">
+      <p class="eyebrow light">APS-FACILITY CARE</p>
+      <h1>Maintenance<br><span>Management System</span></h1>
+      <p class="login-copy">A secure campus operations portal for reporting, assigning, tracking and resolving maintenance issues across Abbottabad Public School.</p>
+      <div class="login-features">
+        <div><b>01</b><span>Report facilities issues in minutes</span></div>
+        <div><b>02</b><span>Track every request from review to completion</span></div>
+        <div><b>03</b><span>Keep campus teams accountable and informed</span></div>
+      </div>
+    </div>
+    <div class="campus-card"><span class="live-dot"></span><div><strong>Campus Operations</strong><small>Secure internal maintenance portal</small></div></div>
+    <div class="brand-orb orb-one"></div><div class="brand-orb orb-two"></div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-card">
+      <div class="mobile-school"><img src="assets/aps-logo.png" class="aps-logo" alt="APS logo"><div><b>ABBOTTABAD PUBLIC SCHOOL</b><small>APS-FACILITY CARE</small></div></div>
+      <div class="secure-line"><span>●</span> SECURE CAMPUS ACCESS</div>
+      <h2>Sign in</h2>
+      <p class="muted">Use the account issued to you by APS administration.</p>
+      <form id="loginForm" class="stack">
+        <label>Username or Email<input id="username" required autocomplete="username" placeholder="Enter your username or email"></label>
+        <label>Password<div class="password-wrap"><input id="password" required type="password" autocomplete="current-password" placeholder="Enter your password"><button type="button" class="eye" id="togglePassword">Show</button></div></label>
+        <label>Access Type<select id="role" required><option value="staff">House Staff / User</option><option value="worker">Worker</option><option value="admin">Administrator</option></select></label>
+        <div class="form-row between"><label class="check"><input type="checkbox" id="remember"> Keep me signed in</label><button type="button" class="link-btn" id="forgotBtn">Forgot password?</button></div>
+        <button class="btn primary full login-btn" type="submit">Sign In <span>→</span></button>
+      </form>
+      <div class="login-security"><span>🔒</span><div><strong>Private school system</strong><small>Accounts are issued by APS administrators only. Student accounts are not pre-created.</small></div></div>
+      <div class="first-run"><span>Need an account?</span><strong>Contact an APS administrator</strong></div>
+    </div>
+    <div class="login-footer">© 2026 Abbottabad Public School · APS-Facility Care</div>
+  </section>
+</div>
+<div id="toastHost" class="toast-host"></div>
+<div class="modal-backdrop" id="forgotModal"></div>
+<script src="js/data.js"></script><script src="js/app.js"></script><script src="js/auth.js"></script>
+</body></html>

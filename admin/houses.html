@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Houses — APS-Facility Care</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/responsive.css"></head>
+<body data-active="houses">
+<script src="../js/data.js"></script><script src="../js/app.js"></script><script src="../js/auth.js"></script>
+<script>
+const u=requireRole("admin"); if(u){initShell();renderHouses();}
+function renderHouses(){
+ const hs=APS_DEFAULTS.houses, users=getUsers();
+ $("#pageContent").innerHTML=`
+ <div class="page-title"><div><p class="eyebrow">RESIDENTIAL HOUSES</p><h1>House Directory</h1><p class="muted">Complete APS house structure, room counts and assigned house team.</p></div>
+ <a class="btn primary" href="users.html">Manage Users →</a></div>
+ <div class="stats">${statCard("HOUSES",hs.length,"⌂","7 active")}${statCard("TOTAL ROOMS",hs.reduce((a,h)=>a+h.rooms,0),"▦")}${statCard("HOUSE MASTERS",hs.reduce((a,h)=>a+h.houseMasters.length,0),"●")}${statCard("HOUSE TUTORS",hs.reduce((a,h)=>a+h.houseTutors.length,0),"◆")}${statCard("HOUSE BEARERS",hs.reduce((a,h)=>a+h.houseBearers.length,0),"♙")}</div>
+ <section class="section house-grid">
+ ${hs.map(h=>`<article class="card house-card">
+   <div class="house-card-top"><div><span class="tag">${esc(h.short)}</span><h2>${esc(h.name)}</h2></div><div class="house-room-count"><strong>${h.rooms}</strong><span>Rooms</span></div></div>
+   <div class="house-details">
+    <div><small>HOUSE MASTER${h.houseMasters.length>1?"S":""}</small><strong>${h.houseMasters.map(esc).join("<br>")}</strong></div>
+    <div><small>HOUSE TUTOR${h.houseTutors.length>1?"S":""}</small><strong>${h.houseTutors.map(esc).join("<br>")}</strong></div>
+    <div><small>HOUSE BEARER</small><strong>${h.houseBearers.map(esc).join("<br>")}</strong></div>
+    <div><small>OFFICES</small><strong>${h.office.map(esc).join("<br>")}</strong></div>
+   </div>
+   <div class="house-facilities">${h.facilities.map(x=>`<span>${esc(x)}</span>`).join("")}</div>
+ </article>`).join("")}</section>`;
+}
+</script><div id="toastHost" class="toast-host"></div></body></html>

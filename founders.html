@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Founders & Development Team — APS-Facility Care</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive.css"></head>
+<body data-active="founders">
+<script src="js/data.js"></script><script src="js/app.js"></script><script>
+const u=requireLogin(); if(u){initShell();
+const TEAM=[
+  {name:"Abdul Mohid Jadoon",role:"Main Developer & Founder",note:"Conceived, designed and built APS-Facility Care from the ground up — architecture, UI and the full request-to-completion workflow."},
+  {name:"Asghar Khan Yousafzai",role:"2nd Developer",note:"Core contributor to the application's features and ongoing development."},
+  {name:"Raheel Hussain",role:"Helper & Supporter",note:"Provided support and assistance throughout the project."}
+];
+$("#pageContent").innerHTML=`
+<div class="page-title"><div><p class="eyebrow">ABOUT</p><h1>Founders & Development Team</h1><p class="muted">The people behind APS-Facility Care.</p></div></div>
+<section class="section grid-3">
+${TEAM.map(m=>`<div class="card" style="text-align:center;padding:26px 18px">
+  <div class="profile-avatar" style="margin:0 auto 14px">${esc(m.name.split(" ").map(w=>w[0]).slice(0,2).join(""))}</div>
+  <h3 style="margin:0 0 4px">${esc(m.name)}</h3>
+  <span class="tag">${esc(m.role)}</span>
+  <p class="muted" style="margin-top:12px">${esc(m.note)}</p>
+</div>`).join("")}
+</section>`;
+}
+</script></body></html>

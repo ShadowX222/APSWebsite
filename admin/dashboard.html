@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Admin Dashboard — APS-Facility Care</title>
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body data-active="dashboard">
+<script src="../js/data.js"></script><script src="../js/app.js"></script>
+<script>
+const u = requireRole("admin");
+if (u) {
+  initShell();
+  renderAdminDashboard();
+}
+function renderAdminDashboard() {
+  const rs = getRequests();
+  const total = Math.max(rs.length, 1);
+  const emergencies = rs.filter(r => r.priority === "Emergency" && r.status !== "Completed").length;
+  const categories = Object.entries(rs.reduce((a,r) => {
+    a[r.category] = (a[r.category] || 0) + 1;
+    return a;
+  }, {}));
+
+  const categoryRows = categories.length ? categories.map(([name,count]) => `
+    <div class="bar">
+      <span>${esc(name)}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(8,(count/total)*100)}%"></div></div>
+      <strong>${count}</strong>
+    </div>`).join("") : `<div class="empty-state"><strong>No requests yet</strong><span>New maintenance requests will appear here.</span></div>`;
+
+  const houses = APS_DEFAULTS.houses;
+  const houseRows = houses.map(h => {
+    const count = rs.filter(r => r.location === h.name).length;
+    return `<div class="bar"><span>${esc(h.short)} · ${esc(h.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(count ? 8 : 0,(count/Math.max(rs.length,1))*100)}%"></div></div><strong>${count}</strong></div>`;
+  }).join("");
+  const totalRooms=houses.reduce((a,h)=>a+h.rooms,0);
+
+
+  $("#pageContent").innerHTML = `
+    <div class="page-title">
+      <div><p class="eyebrow">ADMINISTRATION</p><h1>Operations Dashboard</h1>
+      <p class="muted">Monitor APS facilities, maintenance workload and service performance.</p></div>
+      <a class="btn primary" href="requests.html">Manage Requests →</a>
+    </div>
+    ${emergencies ? `<div class="danger-banner">🔴 <strong>Emergency attention:</strong> ${emergencies} active emergency request(s). <a href="requests.html">Review now →</a></div>` : ""}
+    <div class="stats">
+      ${statCard("TOTAL REQUESTS",rs.length,"▣","Live")}
+      ${statCard("NEW / PENDING",rs.filter(r=>r.status==="Pending").length,"◷")}
+      ${statCard("ASSIGNED",rs.filter(r=>r.status==="Assigned").length,"◉")}
+      ${statCard("IN PROGRESS",rs.filter(r=>r.status==="In Progress").length,"↻")}
+      ${statCard("COMPLETED",rs.filter(r=>r.status==="Completed").length,"✓")}${statCard("OVERDUE",rs.filter(isOverdue).length,"⏰")}${statCard("COMPLAINTS",getComplaints().filter(c=>c.status==="Open").length,"⚠")}${statCard("HOUSES",houses.length,"⌂",totalRooms+" rooms")}
+    </div>
+    <div class="grid-2 section">
+      <div class="card"><div class="section-head"><h3>Requests by category</h3><a href="reports.html" class="btn soft small">Reports</a></div>
+        <div class="chart">${categoryRows}</div>
+      </div>
+      <div class="card"><div class="section-head"><h3>House overview</h3><a href="reports.html" class="btn soft small">View</a></div>
+        <div class="chart">${houseRows}</div>
+      </div>
+    </div>
+    <section class="section card">
+      <div class="section-head"><h3>House team snapshot</h3><a class="btn soft small" href="houses.html">Full directory</a></div>
+      <div class="grid-3">
+        ${houses.map(h=>`<div class="notification"><span class="tag">${esc(h.short)}</span><div><strong>${esc(h.name)}</strong><small class="muted" style="display:block">${h.rooms} rooms · ${esc(h.houseMasters.join(" & "))}</small></div></div>`).join("")}
+      </div>
+    </section>
+    <section class="section card">
+      <div class="section-head"><h3>Recent requests</h3><a class="btn soft small" href="requests.html">Open queue</a></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>ID</th><th>Problem</th><th>Location</th><th>Priority</th><th>Worker</th><th>Status</th></tr></thead>
+      <tbody>${rs.slice(0,8).map(r => `
+        <tr class="request-row" onclick="location.href='request-details.html?id=${encodeURIComponent(r.id)}'">
+          <td>${esc(r.id)}</td><td><strong>${esc(r.title)}</strong><br><small>${esc(r.category)}</small></td>
+          <td>${esc(r.location)}</td><td><span class="priority ${priorityClass(r.priority)}">${esc(r.priority)}</span></td>
+          <td>${esc(r.assignedWorker || "Unassigned")}</td><td><span class="status ${statusClass(r.status)}">${esc(r.status)}</span></td>
+        </tr>`).join("") || `<tr><td colspan="6"><div class="empty-state"><strong>No requests yet</strong><span>The request queue is currently empty.</span></div></td></tr>`}</tbody>
+      </table></div>
+    </section>`;
+}
+</script>
+</body>
+</html>

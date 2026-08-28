@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Notifications — APS-Facility Care</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive.css"></head><body data-active="notifications"><script src="js/data.js"></script><script src="js/app.js"></script><script>
+initShell();
+$("#pageContent").innerHTML=`<div class="page-title"><div><p class="eyebrow">UPDATES</p><h1>Notifications</h1><p class="muted">Stay informed about your maintenance requests.</p></div><button class="btn soft" onclick="getNotifications().forEach(n=>n.unread=false);setJSON('aps_notifications',getNotifications());toast('All notifications marked as read.');render()">Mark all read</button></div><div class="card" id="notifList" style="display:grid;gap:10px"></div>`;
+function render(){$("#notifList").innerHTML=getNotifications().length?getNotifications().map(n=>`<div class="notification ${n.unread?"unread":""}"><span>🔔</span><div><strong>${esc(n.title)}</strong><small class="muted" style="display:block">${esc(n.time)}</small></div></div>`).join(""):`<div class="empty"><div class="empty-icon">🔔</div><strong>No notifications yet</strong><span>Updates about your requests will appear here.</span></div>`}
+render();
+</script></body></html>

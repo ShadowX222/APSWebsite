@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings — APS-Facility Care</title>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-active="settings">
+<script src="js/data.js"></script><script src="js/app.js"></script><script src="js/auth.js"></script>
+<script>
+const u=requireLogin();
+if(u){
+  initShell();
+  const prefs=getJSON("aps_settings_"+u.id,{requestUpdates:true,notifications:true});
+  function savePrefs(){setJSON("aps_settings_"+u.id,prefs);toast("Settings saved.");}
+  function renderAdminRequests(){
+    const box=$("#adminResetRequests");
+    if(!box || u.role!=="admin") return;
+    const items=getPasswordResetRequests();
+    box.innerHTML=items.length?items.map(r=>`
+      <div class="request-card">
+        <div>
+          <h3 style="margin-bottom:5px">${esc(r.name)} <span class="tag">${esc(r.status)}</span></h3>
+          <div class="request-meta"><span>${esc(r.username)}</span><span>${esc(r.email||"No email")}</span><span>${esc(r.createdAt)}</span></div>
+          <p class="muted" style="margin:10px 0 0">${esc(r.reason||"No reason provided.")}</p>
+        </div>
+        <div class="stack" style="min-width:145px">
+          ${r.status==="Pending"
+            ? `<button class="btn primary small" onclick="reviewReset('${esc(r.id)}')">Reset Password</button>`
+            : `<button class="btn soft small" onclick="removeReset('${esc(r.id)}')">Clear Request</button>`}
+        </div>
+      </div>`).join("")
+      : `<div class="empty"><div class="empty-icon">✓</div><strong>No password reset requests</strong><p>New requests from users will appear here.</p></div>`;
+  }
+  window.reviewReset=async function(id){
+    const req=getPasswordResetRequests().find(r=>r.id===id);
+    if(!req) return;
+    const target=getUsers().find(x=>x.id===req.userId);
+    if(!target){toast("That account no longer exists.");return;}
+    // Generate a one-time temporary password, hash it before storing (never
+    // save or display plaintext passwords anywhere persistent), and show it
+    // to the admin exactly once so it can be handed to the user securely.
+    const temp=Math.random().toString(36).slice(-4).toUpperCase()+Math.floor(1000+Math.random()*9000);
+    const users=getUsers();
+    const t=users.find(x=>x.id===target.id);
+    t.passwordHash=await passwordHash(temp);
+    saveUsers(users);
+    updatePasswordResetRequest(id,{status:"Reviewed",reviewedBy:u.name,reviewedAt:new Date().toLocaleString()});
+    renderAdminRequests();
+    const host=document.createElement("div");
+    host.className="modal-backdrop show";
+    host.innerHTML=`<div class="modal"><div class="modal-head"><div><p class="eyebrow">PASSWORD RESET</p><h2>New password issued</h2></div><button class="close" type="button" id="closeTemp">×</button></div>
+      <p class="muted">This temporary password is shown once and is not stored anywhere in plain text. Share it securely with <strong>${esc(target.name)}</strong> (${esc(target.username)}) and ask them to sign in and change it.</p>
+      <div class="summary"><div><small>Temporary password</small><strong style="font-size:20px;letter-spacing:.05em">${esc(temp)}</strong></div></div></div>`;
+    document.body.appendChild(host);
+    host.querySelector("#closeTemp").onclick=()=>host.remove();
+    toast("Password reset. Temporary password generated.");
+  }
+  window.removeReset=function(id){updatePasswordResetRequest(id,{status:"Cleared",clearedBy:u.name,clearedAt:new Date().toLocaleString()});toast("Request cleared.");renderAdminRequests();}
+
+  $("#pageContent").innerHTML=`
+  <div class="page-title">
+    <div><p class="eyebrow">ACCOUNT CONTROL</p><h1>Settings</h1><p class="muted">Manage your APS-Facility Care account, security and preferences.</p></div>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="section-head"><div><p class="eyebrow">PROFILE</p><h3 style="margin:0">Profile information</h3></div><span class="tag">${u.active===false?"Inactive":"Active account"}</span></div>
+      <div class="summary">
+        <label>Full name<input value="${esc(u.name)}" disabled></label>
+        <label>Username<input value="${esc(u.username)}" disabled></label>
+        <label>Email<input value="${esc(u.email||"Not provided")}" disabled></label>
+        <label>Access role<input value="${esc(u.role)}" disabled></label>
+        <label>Department<input value="${esc(u.department||"Not assigned")}" disabled></label>
+        <label>House<input value="${esc(u.house||"Not assigned")}" disabled></label>
+        <label>House role<input value="${esc(u.houseRole||"Not assigned")}" disabled></label>
+        <label>Campus<input value="Abbottabad Public School" disabled></label>
+      </div>
+      <p class="muted" style="margin-top:14px">Profile details are controlled by APS administration.</p>
+    </section>
+
+    <section class="card">
+      <div class="section-head"><div><p class="eyebrow">SECURITY</p><h3 style="margin:0">Password & access</h3></div><span class="status completed">Protected</span></div>
+      <p class="muted">If you forgot your password or want it changed, send a request to an APS administrator.</p>
+      <form id="resetForm" class="stack">
+        <label>Account<input value="${esc(u.username)}" disabled></label>
+        <label>Reason for password reset<textarea id="resetReason" placeholder="Example: I forgot my password or need a new password."></textarea></label>
+        <button class="btn primary" type="submit">Request Password Reset</button>
+      </form>
+      <div class="login-security" style="margin-top:15px"><span>🔒</span><div><strong>Administrator approval</strong><small>Your request is saved for APS administrators to review.</small></div></div>
+    </section>
+  </div>
+
+  <section class="section card">
+    <div class="section-head"><div><p class="eyebrow">PREFERENCES</p><h3 style="margin:0">Notifications & experience</h3></div><button class="btn soft small" id="savePrefs">Save preferences</button></div>
+    <div class="choice-grid">
+      <label class="choice" style="cursor:pointer"><input type="checkbox" id="prefUpdates" ${prefs.requestUpdates?"checked":""}> <strong>Request updates</strong><small>Show maintenance status updates in the app.</small></label>
+      <label class="choice" style="cursor:pointer"><input type="checkbox" id="prefNotifications" ${prefs.notifications?"checked":""}> <strong>Notifications</strong><small>Keep in-app alerts enabled for your account.</small></label>
+    </div>
+  </section>
+
+  <section class="section card">
+    <div class="section-head"><div><p class="eyebrow">APPLICATION</p><h3 style="margin:0">APS-Facility Care</h3></div><span class="tag">Desktop App</span></div>
+    <div class="info-list">
+      <div><span>Version</span><strong>1.0.0</strong></div>
+      <div><span>Platform</span><strong>Windows Desktop</strong></div>
+      <div><span>Account ID</span><strong>${esc(u.id)}</strong></div>
+      <div><span>Data mode</span><strong>Local application storage</strong></div>
+    </div>
+    <div style="margin-top:18px"><button class="btn logout" onclick="logout()">↪ Sign out of this account</button></div>
+  </section>
+
+  ${u.role==="admin"?`
+  <section class="section card">
+    <div class="section-head"><div><p class="eyebrow">ADMINISTRATION</p><h3 style="margin:0">Password reset requests</h3></div><span class="tag">Admin only</span></div>
+    <p class="muted">Requests submitted by APS-Facility Care users are listed here for administrator action.</p>
+    <div id="adminResetRequests" class="stack"></div>
+  </section>`:""}
+  `;
+
+  $("#resetForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const pending=getPasswordResetRequests().find(r=>r.userId===u.id&&r.status==="Pending");
+    if(pending){toast("You already have a password reset request pending.");return;}
+    const request={
+      id:"PR-"+Date.now(), userId:u.id, name:u.name, username:u.username,
+      email:u.email||"", role:u.role, department:u.department||"", house:u.house||"",
+      reason:$("#resetReason").value.trim(), status:"Pending",
+      createdAt:new Date().toLocaleString()
+    };
+    savePasswordResetRequest(request);
+    $("#resetReason").value="";
+    toast("Password reset request sent to APS administrators.");
+    if(u.role==="admin")renderAdminRequests();
+  });
+  $("#savePrefs").onclick=()=>{prefs.requestUpdates=$("#prefUpdates").checked;prefs.notifications=$("#prefNotifications").checked;savePrefs();}
+  renderAdminRequests();
+}
+</script>
+</body>
+</html>

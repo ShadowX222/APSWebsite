@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Website — APS-Facility Care</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive.css"></head>
+<body data-active="website">
+<script src="js/data.js"></script><script src="js/app.js"></script><script>
+const u=requireLogin(); if(u){initShell();
+const SITE_URL="https://mohids-website.github.io/APSMaintainencE/";
+$("#pageContent").innerHTML=`
+<div class="page-title"><div><p class="eyebrow">ONLINE PRESENCE</p><h1>Website</h1><p class="muted">The official APS-Facility Care website — separate from this desktop application and from the mobile app.</p></div></div>
+<section class="app-coming card">
+ <div class="app-glow"></div>
+ <div class="app-copy">
+   <span class="tag">OFFICIAL SITE</span>
+   <h2>APS-Facility Care Website</h2>
+   <p>Browse the public APS-Facility Care website for general information about the maintenance service.</p>
+   <div class="app-platforms"><span>🌐 ${esc(SITE_URL)}</span></div>
+   <button class="btn gold" type="button" onclick="openSite()">Open Website ↗</button>
+ </div>
+ <div class="phone-preview"><div class="phone-screen"><b>APS</b><span>Facility Care</span><strong>Website</strong><small>Official</small></div></div>
+</section>
+<section class="section card">
+ <div class="section-head"><h3 style="margin:0">About this link</h3></div>
+ <p class="muted">This is the only place in the application where the official website link is shown. It opens in your default browser, outside APS-Facility Care.</p>
+</section>`;
+window.openSite=async function(){
+  if(window.aps && window.aps.openExternal){
+    const ok=await window.aps.openExternal(SITE_URL);
+    if(ok) return;
+  }
+  window.open(SITE_URL,"_blank");
+};
+}
+</script></body></html>

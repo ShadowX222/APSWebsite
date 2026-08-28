@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Complaints — APS-Facility Care</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/responsive.css"></head><body data-active="complaints"><script src="../js/data.js"></script><script src="../js/app.js"></script><script>
+requireRole("admin");initShell();
+function render(){
+  const st=$("#st")?.value||"All";
+  let items=getComplaints();
+  if(st!=="All") items=items.filter(c=>c.status===st);
+  const open=getComplaints().filter(c=>c.status==="Open").length;
+  $("#pageContent").innerHTML=`<div class="page-title"><div><p class="eyebrow">SERVICE QUALITY</p><h1>Complaints</h1><p class="muted">Review and resolve complaints raised against tasks or workers.</p></div><span class="tag">${open} open</span></div>
+  <div class="filter-bar"><select id="st"><option>All</option><option>Open</option><option>Under Review</option><option>Resolved</option><option>Rejected</option></select></div>
+  <div class="request-grid">${items.length?items.map(c=>`<div class="complaint-card"><div class="form-row between"><div><strong>${esc(c.type)}</strong><br><small class="muted">${esc(c.id)} · Task ${esc(c.taskId)} · Worker: ${esc(c.worker||"—")}</small></div><span class="status ${statusClass(c.status)}">${esc(c.status)}</span></div><p>${esc(c.description)}</p><div class="form-row between"><small class="muted">Filed by ${esc(c.submittedBy)} · ${esc(c.date)}</small><select onchange="setStatus('${c.id}',this.value)"><option ${c.status==="Open"?"selected":""}>Open</option><option ${c.status==="Under Review"?"selected":""}>Under Review</option><option ${c.status==="Resolved"?"selected":""}>Resolved</option><option ${c.status==="Rejected"?"selected":""}>Rejected</option></select></div></div>`).join(""):`<div class="card empty"><div class="empty-icon">✓</div><strong>No complaints</strong><p>Nothing matches this filter.</p></div>`}</div>`;
+  $("#st").value=st; $("#st").onchange=render;
+}
+function setStatus(id,s){updateComplaint(id,{status:s});toast("Complaint updated.");render()}
+render();
+</script></body></html>

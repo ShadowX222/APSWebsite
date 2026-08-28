@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Users & Access — APS-Facility Care</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/responsive.css"></head>
+<body data-active="users">
+<script src="../js/data.js"></script><script src="../js/app.js"></script><script src="../js/auth.js"></script>
+<script>
+const u=requireRole("admin"); if(u){initShell();render();}
+function render(){
+ const users=getUsers();
+ $("#pageContent").innerHTML=`
+ <div class="page-title"><div><p class="eyebrow">SECURITY & ACCESS</p><h1>Users & Access</h1><p class="muted">Create and manage authorized APS accounts. Only administrator-created accounts are allowed. Student accounts are not pre-created.</p></div>
+ <button class="btn primary" type="button" onclick="openUserForm()">+ Create Account</button></div>
+ <div class="security-banner"><strong>Private access only</strong><span>Accounts are issued by APS administrators and can be disabled at any time.</span></div>
+ <section class="card section"><div class="section-head"><h3>Authorized accounts</h3><span class="muted">${users.length} account(s)</span></div>
+ <div class="table-wrap"><table class="table"><thead><tr><th>User</th><th>Username</th><th>Role</th><th>Status</th><th>Password</th><th>Created</th><th>Actions</th></tr></thead>
+ <tbody>${users.map(x=>`<tr><td><strong>${esc(x.name)}</strong><br><small>${esc(x.email||"")}</small></td><td>${esc(x.username)}</td>
+ <td><span class="role-chip">${esc(x.role)}</span></td><td><span class="status ${x.active===false?"rejected":"completed"}">${x.active===false?"Disabled":"Active"}</span></td>
+ <td><span class="tag">Protected</span></td>
+ <td>${new Date(x.createdAt||Date.now()).toLocaleDateString()}</td>
+ <td><div class="form-row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn soft small" onclick="toggleUser('${x.id}')">${x.active===false?"Enable":"Disable"}</button><button type="button" class="btn soft small" onclick="resetUserPassword('${x.id}')">Reset Password</button><button type="button" class="btn danger small" onclick="deleteUserAccount('${x.id}')">Delete</button></div></td></tr>`).join("") ||
+ `<tr><td colspan="7"><div class="empty-state"><strong>No accounts yet</strong><span>Create accounts for your campus team.</span></div></td></tr>`}</tbody></table></div></section>`;
+}
+function openUserForm(){
+ const existing=$("#modal"); if(existing) existing.remove();
+ document.body.insertAdjacentHTML("beforeend",`
+ <div class="modal-backdrop show" id="modal"><div class="modal">
+ <div class="section-head"><div><p class="eyebrow">NEW ACCOUNT</p><h2>Create authorized user</h2></div><button class="circle-btn" type="button" onclick="$('#modal').remove()">×</button></div>
+ <form id="userForm" class="stack">
+ <label>Full name<input id="n" required autocomplete="name"></label>
+ <label>Email<input id="em" type="email" required autocomplete="email"></label>
+ <label>Username<input id="un" required minlength="4" autocomplete="username"></label>
+ <label>Password<input id="pw" type="password" required minlength="8" autocomplete="new-password"></label>
+ <label>Confirm password<input id="pw2" type="password" required minlength="8" autocomplete="new-password"></label>
+ <label>Role<select id="ro"><option value="staff">House Staff / User</option><option value="worker">Worker</option><option value="admin">Administrator</option></select></label>
+ <label>Department <span class="muted">(optional, for staff/worker)</span><input id="dep" placeholder="e.g. Accounts Office / Electrical Technician"></label>
+ <label>Category / House assignment <span class="muted">(optional)</span><input id="cat" placeholder="e.g. Sir Syed House, Staff Colony"></label>
+ <button class="btn primary full" type="submit">Create Account</button>
+ </form></div></div>`);
+ $("#userForm").onsubmit=async e=>{
+   e.preventDefault();
+   const name=$("#n").value.trim(),email=$("#em").value.trim().toLowerCase(),username=$("#un").value.trim(),pw=$("#pw").value,pw2=$("#pw2").value,role=$("#ro").value;
+   if(!name||!email||!username) return toast("Complete all required fields.");
+   if(username.length<4) return toast("Username must contain at least 4 characters.");
+   if(pw.length<8) return toast("Password must contain at least 8 characters.");
+   if(pw!==pw2) return toast("Passwords do not match.");
+   const users=getUsers();
+   if(users.some(x=>String(x.username||"").toLowerCase()===username.toLowerCase())) return toast("Username already exists.");
+   if(users.some(x=>String(x.email||"").toLowerCase()===email)) return toast("Email already exists.");
+   const newUser={id:"u-"+Date.now(),name,email,username,passwordHash:await passwordHash(pw),role,department:$("#dep").value.trim(),category:$("#cat").value.trim(),active:true,createdAt:new Date().toISOString()};
+   users.push(newUser);saveUsers(users);
+   if(role==="worker"){
+      const workers=getWorkers();
+      workers.push({id:"w-"+Date.now(),name:newUser.name,department:newUser.department||"General Maintenance",rating:0,completed:0,pending:0,avgTime:"—",active:true});
+      saveWorkers(workers);
+   }
+   $("#modal").remove();toast("Account created successfully.");render();
+ };
+}
+function toggleUser(id){
+ const users=getUsers(),x=users.find(a=>a.id===id); if(!x)return;
+ if(x.id===u.id && x.active!==false)return toast("You cannot disable the administrator account currently in use.");
+ if(x.role==="admin" && x.active!==false && users.filter(a=>a.role==="admin"&&a.active!==false).length<=1)return toast("Keep at least one active administrator.");
+ x.active=x.active===false;saveUsers(users);render();toast(x.active?"Account enabled.":"Account disabled.");
+}
+async function resetUserPassword(id){
+ const users=getUsers(),x=users.find(a=>a.id===id); if(!x)return;
+ // Generates a one-time temporary password, stores only its hash, and shows
+ // the plaintext exactly once to the admin — never persisted anywhere.
+ const temp=Math.random().toString(36).slice(-4).toUpperCase()+Math.floor(1000+Math.random()*9000);
+ x.passwordHash=await passwordHash(temp);
+ saveUsers(users);
+ const host=document.createElement("div");
+ host.className="modal-backdrop show";
+ host.innerHTML=`<div class="modal"><div class="modal-head"><div><p class="eyebrow">PASSWORD RESET</p><h2>New password issued</h2></div><button class="close" type="button" id="closeTemp">×</button></div>
+   <p class="muted">Shown once and not stored in plain text. Share it securely with <strong>${esc(x.name)}</strong> (${esc(x.username)}).</p>
+   <div class="summary"><div><small>Temporary password</small><strong style="font-size:20px;letter-spacing:.05em">${esc(temp)}</strong></div></div></div>`;
+ document.body.appendChild(host);
+ host.querySelector("#closeTemp").onclick=()=>host.remove();
+ toast("Password reset.");
+}
+function deleteUserAccount(id){
+ const users=getUsers(),x=users.find(a=>a.id===id); if(!x)return;
+ if(x.id===u.id) return toast("You cannot delete the administrator account currently in use.");
+ if(x.role==="admin" && users.filter(a=>a.role==="admin"&&a.active!==false).length<=1) return toast("Keep at least one active administrator.");
+ if(!confirm(`Delete the account for ${x.name}? This cannot be undone.`)) return;
+ saveUsers(users.filter(a=>a.id!==id));
+ toast("Account deleted.");render();
+}
+</script><div id="toastHost" class="toast-host"></div></body></html>

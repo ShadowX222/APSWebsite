@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request Details — APS-Facility Care</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive.css"></head><body><script src="js/data.js"></script><script src="js/app.js"></script><script>
+initShell();
+const id=new URLSearchParams(location.search).get("id");
+const order=["Pending","Assigned","In Progress","Waiting","Completed"];
+function render(){
+  const r=getRequests().find(x=>x.id===id)||getRequests()[0];
+  const closedLike=r.status==="Closed"||r.status==="Cancelled";
+  const idx=order.indexOf(r.status);
+  const stageLabel={Pending:"Request Submitted",Assigned:"Worker Assigned","In Progress":"Work In Progress",Waiting:"Awaiting Your Confirmation",Completed:"Completed"};
+  $("#pageContent").innerHTML=`<div class="page-title"><div><p class="eyebrow">${esc(r.id)}</p><h1>${esc(r.title)}</h1><p class="muted">${esc(r.category)} → ${esc(r.subcategory)} · ${esc(r.location)}</p></div><div class="stack" style="align-items:flex-end"><span class="status ${statusClass(r.status)}">${esc(r.status)}</span>${deadlineBadge(r)}</div></div><div class="detail-grid"><div class="card"><div class="section-head"><h3>Request timeline</h3><span class="priority ${priorityClass(r.priority)}">${esc(r.priority)}</span></div>${closedLike?`<p class="muted">This request is ${esc(r.status).toLowerCase()}.</p>`:`<div class="timeline">${order.map((x,i)=>`<div class="timeline-item ${i<idx||i===idx&&r.status==="Completed"?"done":i===idx?"active":""}"><div class="timeline-dot">${i<idx||i===idx&&r.status==="Completed"?"✓":i+1}</div><div><strong>${stageLabel[x]}</strong><small>${i<=idx?"Recorded in request history":"Waiting for previous stage"}</small></div></div>`).join("")}</div>`}<div class="section"><h3>Problem description</h3><p>${esc(r.description)}</p></div>${r.adminNotes?`<div class="section"><h3>Admin notes</h3><p>${esc(r.adminNotes)}</p></div>`:""}${r.workerNotes?`<div class="section"><h3>Worker notes</h3><p>${esc(r.workerNotes)}</p></div>`:""}${r.images?.length?`<div class="section"><h3>Photos</h3><div class="photo-grid">${r.images.map(x=>`<img src="${x}">`).join("")}</div></div>`:""}
+  ${r.status==="Waiting"?`<div class="section"><h3>Is the work done?</h3><p class="muted">Your assigned worker has marked this task as finished. Confirm if the issue is resolved, or reopen it if it isn't.</p><div class="form-row"><button class="btn primary" onclick="confirmCompletion()">✓ Confirm Completion</button><button class="btn soft" onclick="reopenTask()">↺ Reopen Task</button></div></div>`:""}
+  ${r.status==="Completed"?`<div class="section"><button class="btn soft small" onclick="reopenTask()">↺ Reopen Task</button></div>`:""}
+  </div><div class="card"><h3>Request information</h3><div class="info-list"><div><span>Request ID</span><strong>${r.id}</strong></div><div><span>Location</span><strong>${esc(r.location)}</strong></div><div><span>Exact area</span><strong>${esc(r.exactLocation)}</strong></div><div><span>Submitted</span><strong>${r.submittedAt}</strong></div><div><span>Deadline</span><strong>${r.deadlineDate?esc(r.deadlineDate)+(r.deadlineTime?" · "+esc(r.deadlineTime):""):"Not set"}</strong></div><div><span>Assigned worker</span><strong>${esc(r.assignedWorker||"Awaiting assignment")}</strong></div></div>${r.status==="Completed"&&!r.rating?`<a class="btn gold full" style="margin-top:18px" href="rating.html?id=${r.id}">★ Rate this service</a>`:""}${r.rating?`<div class="section"><p class="eyebrow">SERVICE RATING</p><div style="font-size:25px;color:#d4af37">${"★".repeat(r.rating)}${"☆".repeat(5-r.rating)}</div><p>${esc(r.ratingComment||"No comment")}</p></div>`:""}
+  <div class="section"><h3>Not satisfied?</h3><p class="muted">You can submit a complaint about this request or the assigned worker at any time.</p><button class="btn soft full" onclick="openComplaintForm()">⚠ Submit a Complaint</button>${myComplaintsList(r.id)}</div>
+  </div></div>`;
+}
+function confirmCompletion(){updateRequest(id,{status:"Completed"});addNotification(`${id} was confirmed completed by the requester.`);toast("Marked as completed. Thank you for confirming.");render()}
+function reopenTask(){const u=currentUser();updateRequest(id,{status:"In Progress"});addNotification(`${id} was reopened by ${esc(u.name)} — work continues.`);toast("Task reopened. It's back in progress.");render()}
+function myComplaintsList(reqId){
+  const items=getComplaints().filter(c=>c.taskId===reqId);
+  if(!items.length) return "";
+  return `<div class="stack" style="margin-top:12px">${items.map(c=>`<div class="complaint-card"><div class="form-row between"><strong>${esc(c.type)}</strong><span class="status ${statusClass(c.status)}">${esc(c.status)}</span></div><p class="muted" style="margin:0">${esc(c.description)}</p><small class="muted">${esc(c.date)}</small></div>`).join("")}</div>`;
+}
+function openComplaintForm(){
+  const r=getRequests().find(x=>x.id===id);
+  const host=document.createElement("div");
+  host.className="modal-backdrop show";
+  host.innerHTML=`<div class="modal"><div class="modal-head"><div><p class="eyebrow">COMPLAINT</p><h2>Submit a complaint</h2></div><button class="close" type="button" id="cClose">×</button></div>
+    <form id="complaintForm" class="stack">
+      <label>Complaint type<select id="cType"><option>Work quality</option><option>Worker conduct</option><option>Delay / missed deadline</option><option>Incomplete work</option><option>Other</option></select></label>
+      <label>Description<textarea id="cDesc" required placeholder="Describe what went wrong"></textarea></label>
+      <button class="btn primary full" type="submit">Submit Complaint</button>
+    </form></div>`;
+  document.body.appendChild(host);
+  host.querySelector("#cClose").onclick=()=>host.remove();
+  host.onclick=e=>{if(e.target===host)host.remove()};
+  host.querySelector("#complaintForm").onsubmit=e=>{
+    e.preventDefault();
+    const u=currentUser();
+    const desc=$("#cDesc").value.trim();
+    if(!desc) return;
+    saveComplaint({id:makeComplaintId(),taskId:r.id,worker:r.assignedWorker||"Unassigned",submittedBy:u.name,type:$("#cType").value,description:desc,date:new Date().toLocaleString(),status:"Open"});
+    addNotification(`A complaint was filed for ${r.id}.`);
+    host.remove();
+    toast("Complaint submitted. APS administration will review it.");
+    render();
+  };
+}
+render();
+</script></body></html>

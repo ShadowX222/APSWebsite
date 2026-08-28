@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App — APS-Facility Care</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive.css"></head>
+<body data-active="app">
+<script src="js/data.js"></script><script src="js/app.js"></script><script>
+const u=requireLogin(); if(u){initShell();
+$("#pageContent").innerHTML=`
+<div class="page-title"><div><p class="eyebrow">APS-FACILITY CARE APPS</p><h1>Apps</h1><p class="muted">Every way to access APS-Facility Care, on every platform.</p></div></div>
+<section class="app-coming card">
+ <div class="app-glow"></div><div class="app-copy"><span class="tag">AVAILABLE NOW</span><h2>APS-Facility Care — Desktop</h2><p>You're using the official APS-Facility Care desktop application right now — the fastest way to report issues, track requests and manage campus maintenance.</p>
+ <div class="app-platforms"><span>🖥 Windows Desktop</span><span>🌐 Web</span></div><button class="btn gold" type="button" onclick="location.href='dashboard.html'">Go to Dashboard</button></div>
+ <div class="phone-preview"><div class="phone-screen"><b>APS</b><span>Facility Care</span><strong>Desktop App</strong><small>Windows</small></div></div>
+</section>
+<section class="section grid-3">
+ <div class="card app-card">
+   <div class="section-head"><h3 style="margin:0">APS-Facility Care Web</h3><span class="status completed">Available Now</span></div>
+   <p class="muted">Access the APS-Facility Care system through the current desktop/web interface.</p>
+   <button class="btn primary small" type="button" onclick="location.href='dashboard.html'">Open</button>
+ </div>
+ <div class="card app-card">
+   <div class="section-head"><h3 style="margin:0">Android APK</h3><span class="status pending">Launching Soon</span></div>
+   <p class="muted">The Android version of APS-Facility Care is currently under development.</p>
+   <button class="btn soft small" type="button" disabled>Launching Soon</button>
+ </div>
+ <div class="card app-card">
+   <div class="section-head"><h3 style="margin:0">iOS App</h3><span class="status pending">Launching Soon</span></div>
+   <p class="muted">The iOS version of APS-Facility Care is currently under development.</p>
+   <button class="btn soft small" type="button" disabled>Launching Soon</button>
+ </div>
+ <div class="card app-card">
+   <div class="section-head"><h3 style="margin:0">Mobile Application</h3><span class="status pending">Coming Soon</span></div>
+   <p class="muted">APS-Facility Care mobile applications for Android and iOS are currently being prepared.</p>
+   <button class="btn soft small" type="button" disabled>Coming Soon</button>
+ </div>
+</section>`;}
+</script></body></html>
